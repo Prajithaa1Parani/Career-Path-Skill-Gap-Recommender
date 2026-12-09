@@ -61,6 +61,13 @@ function App() {
 
     if (!file) return
 
+    // Same 2 MB limit as the backend, checked before uploading
+    if (file.size > 2 * 1024 * 1024) {
+      setError('File too large. Maximum size is 2 MB')
+      event.target.value = ''
+      return
+    }
+
     setLoading(true)
     setError('')
 
@@ -151,6 +158,7 @@ function App() {
         <textarea
           placeholder="Python, SQL, React, machine learning..."
           value={skills}
+          maxLength={5000}
           onChange={(e) => setSkills(e.target.value)}
         />
 
