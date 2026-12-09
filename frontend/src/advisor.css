@@ -1,0 +1,147 @@
+/* AI Career Advisor chat panel */
+
+.advisor {
+  margin-top: 48px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.advisor::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+
+.advisor-header {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.advisor-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-size: 18px;
+}
+
+.advisor-header h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.advisor-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.advisor-log {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 440px;
+  min-height: 120px;
+  overflow-y: auto;
+  padding: 4px 2px 12px;
+}
+
+.advisor-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.advisor-suggestions button {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.advisor-suggestions button:hover:enabled {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.advisor-message {
+  max-width: 85%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.advisor-message.user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: #0b0b10;
+  border-bottom-right-radius: 4px;
+}
+
+.advisor-message.assistant {
+  align-self: flex-start;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+
+.advisor-message.typing {
+  color: var(--muted);
+  animation: advisor-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes advisor-pulse {
+  50% { opacity: 0.5; }
+}
+
+.advisor-error {
+  margin: 4px 0 12px;
+  color: #f87171;
+  font-size: 13px;
+}
+
+.advisor-input {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.advisor-input textarea {
+  flex: 1;
+  resize: none;
+  min-height: 44px;
+  max-height: 120px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.advisor-input textarea:focus {
+  border-color: var(--accent);
+}

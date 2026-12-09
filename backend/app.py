@@ -8,6 +8,24 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.exceptions import HTTPException
 from nlp_engine import analyze_profile
+from advisor import AdvisorError, MAX_MESSAGE_LENGTH, ask_advisor
+
+
+# Secrets (like GEMINI_API_KEY) are read from environment variables.
+# For local runs they can be kept in backend/.env, which git ignores.
+def load_env_file():
+    env_path = os.path.join(os.path.dirname(__file__), ".env")
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, encoding="utf-8") as env_file:
+        for line in env_file:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, value = line.split("=", 1)
+                os.environ.setdefault(key.strip(), value.strip().strip('"'))
+
+
+load_env_file()
 
 app = Flask(__name__)
 
@@ -164,6 +182,37 @@ def upload_resume():
         return jsonify({"error": "No text found in resume"}), 400
 
     return jsonify(analyze_profile(text))
+
+
+# AI Career Advisor API
+# Answers the user's career questions using their own analysis
+@app.route("/chat", methods=["POST"])
+@limiter.limit("10 per minute")
+def chat():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
+
+    message = data.get("message", "")
+
+    if not isinstance(message, str) or not message.strip():
+        return jsonify({"error": "Please type a question"}), 400
+
+    if len(message) > MAX_MESSAGE_LENGTH:
+        return jsonify({
+            "error": f"Question is too long. Maximum is {MAX_MESSAGE_LENGTH} characters"
+        }), 400
+
+    try:
+        reply = ask_advisor(
+            clean_text(message),
+            data.get("history", []),
+            data.get("analysis"),
+        )
+    except AdvisorError as error:
+        return jsonify({"error": str(error)}), 503
+
+    return jsonify({"reply": reply})
 
 
 if __name__ == "__main__":

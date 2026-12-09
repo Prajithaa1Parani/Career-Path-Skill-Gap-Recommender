@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './App.css'
+import AdvisorChat from './AdvisorChat'
 
 // Backend address: uses VITE_API_URL when deployed, localhost otherwise
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000'
@@ -30,12 +31,14 @@ function App() {
   const [learned, setLearned] = useState([])     // skills added in the what-if simulator
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [analysisId, setAnalysisId] = useState(0) // changes on every new analysis
 
   // Shows a fresh analysis and clears the what-if simulator
   function showAnalysis(data) {
     setResult(data)
     setBaseline(data)
     setLearned([])
+    setAnalysisId((id) => id + 1)
   }
 
   async function analyzeSkills() {
@@ -288,6 +291,9 @@ function App() {
               </article>
             ))}
           </div>
+
+          {/* A new analysis starts a fresh chat (key changes) */}
+          <AdvisorChat key={analysisId} apiUrl={API_URL} analysis={baseline} />
 
         </section>
       )}
