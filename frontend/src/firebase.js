@@ -7,12 +7,12 @@ import { getFirestore } from 'firebase/firestore'
 // These values are public by design. The Firestore security rules
 // (firestore.rules) are what keep each user's data private.
 const firebaseConfig = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: ''
+  apiKey: 'AIzaSyAIiAMJR95OVFKkPLnLt1x7tLAMsHg8CtM',
+  authDomain: 'careerlens-f1720.firebaseapp.com',
+  projectId: 'careerlens-f1720',
+  storageBucket: 'careerlens-f1720.firebasestorage.app',
+  messagingSenderId: '195476605844',
+  appId: '1:195476605844:web:088a3286738a28bc98dd81'
 }
 
 // Until the config is filled in, the app works without login
