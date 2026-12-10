@@ -1,0 +1,170 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1800px;font-family:"Segoe UI",Arial,sans-serif;background:#f6f7fd;color:#2b2f4a;padding:44px 50px}
+h1{font-size:44px;color:#3b3f8f;letter-spacing:-.5px}
+.sub{font-size:19px;color:#6a6e93;margin-top:6px}
+.tags{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+.tag{background:#fff;border:1.5px solid #d9dcf5;border-radius:20px;padding:5px 14px;font-size:15px;color:#4a4f86;font-weight:600}
+.band{margin-top:30px;border-radius:26px;padding:24px 26px 26px;position:relative}
+.band h2{font-size:22px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+.band h2 span{font-size:14px;font-weight:600;padding:4px 12px;border-radius:14px;background:#fff}
+.offline{background:#eaf7f1;border:2px dashed #9ad7bb}
+.offline h2{color:#1f7a55}
+.runtime{background:#eef0fd;border:2px solid #c6cbf3}
+.runtime h2{color:#3b3f8f}
+.deploy{background:#fff1ee;border:2px solid #f5c6bb}
+.deploy h2{color:#b5523e}
+.row{display:flex;align-items:stretch;gap:0}
+.card{flex:1;background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 3px 10px rgba(60,70,140,.08);border-top:6px solid #8b93e8;min-width:0}
+.offline .card{border-top-color:#5cc49a}
+.deploy .card{border-top-color:#f08b72}
+.card .num{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#8b93e8;color:#fff;font-weight:700;align-items:center;justify-content:center;font-size:15px;margin-right:8px}
+.offline .num{background:#5cc49a}
+.card h3{font-size:18.5px;display:flex;align-items:center;margin-bottom:8px;color:#2b2f4a}
+.card ul{padding-left:18px;font-size:14.5px;line-height:1.5;color:#474b6b}
+.card code,.mono{font-family:Consolas,monospace;font-size:13.5px;background:#f1f2fb;border-radius:6px;padding:1px 6px;color:#3b3f8f}
+.lib{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap}
+.lib b{font-size:12.5px;background:#eef0fd;color:#4a52b8;border-radius:10px;padding:3px 9px;font-weight:600}
+.offline .lib b{background:#e3f5ec;color:#1f7a55}
+.arrow{width:46px;display:flex;align-items:center;justify-content:center;font-size:30px;color:#8b93e8;flex:none}
+.offline .arrow{color:#5cc49a}
+.turn{text-align:right;font-size:15px;color:#6a6e93;margin:8px 20px 8px 0;font-weight:600}
+.turn::after{content:" ⤵"; font-size:24px;color:#8b93e8}
+.cont{width:46px;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;color:#6a6e93;font-weight:700}
+.feed{margin-top:14px;background:#fff;border-radius:14px;padding:11px 16px;font-size:15px;color:#1f7a55;border:1.5px dashed #9ad7bb}
+.feed b{color:#1f7a55}
+.formula{margin-top:8px;background:#fff6e5;border-radius:10px;padding:7px 10px;font-size:14px;color:#8a5a00;font-family:Consolas,monospace}
+.ex{margin-top:30px;background:#fff;border-radius:26px;padding:24px 26px;border:2px solid #e3e5f6}
+.ex h2{font-size:22px;color:#3b3f8f;margin-bottom:14px}
+.exrow{display:flex;gap:14px;align-items:stretch}
+.exbox{flex:1;background:#f6f7fd;border-radius:16px;padding:14px 16px;font-size:14.5px;line-height:1.55}
+.exbox h4{font-size:15px;color:#6a6e93;margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px}
+.chip{display:inline-block;border-radius:12px;padding:2px 10px;margin:2px 2px;font-size:13.5px;font-weight:600}
+.c-have{background:#dff5ea;color:#1f7a55}
+.c-miss{background:#ffe6e0;color:#b5523e}
+.c-sk{background:#e4e7fc;color:#3b3f8f}
+.bar{height:12px;background:#e6e8f6;border-radius:8px;margin:4px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#8b93e8,#5cc49a);border-radius:8px}
+.role{font-weight:700;display:flex;justify-content:space-between}
+.foot{margin-top:24px;text-align:center;color:#8a8eb0;font-size:14px}
+.legend{display:flex;gap:22px;justify-content:center;margin-top:10px;font-size:14px;color:#6a6e93}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+</style></head><body>
+
+<h1>CareerLens — NLP Pipeline</h1>
+<div class="sub">Career Path &amp; Skill Gap Recommender · reads a resume or skill list, matches the closest job roles, and shows exactly which skills to learn next</div>
+<div class="tags">
+  <div class="tag">spaCy en_core_web_sm</div><div class="tag">PhraseMatcher + EntityRuler (NER)</div>
+  <div class="tag">all-MiniLM-L6-v2 (quantized ONNX, 384-d)</div><div class="tag">FAISS IndexFlatIP</div>
+  <div class="tag">pypdf</div><div class="tag">Flask REST API</div><div class="tag">React + Vite</div><div class="tag">Vercel</div>
+</div>
+
+<!-- OFFLINE -->
+<div class="band offline">
+  <h2>Stage A · Knowledge base build <span>runs once when the server starts</span></h2>
+  <div class="row">
+    <div class="card"><h3><span class="num">A1</span>Load job market dataset</h3>
+      <ul><li>Read <code>jobs.csv</code> → list of rows</li><li>Columns: <code>job_role</code>, <code>required_skills</code></li><li><b>12 job roles</b> (Data Scientist, Cloud Engineer, Backend Dev, ML Engineer…)</li></ul>
+      <div class="lib"><b>csv</b><b>pathlib</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">A2</span>Build skill vocabulary</h3>
+      <ul><li>Split each role's skills on <code>", "</code></li><li>Union into one set → <b>96 unique skills</b></li><li>e.g. python, sql, docker, kubernetes, tableau</li></ul>
+      <div class="lib"><b>Python set</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">A3</span>Configure spaCy matchers</h3>
+      <ul><li>Load <code>en_core_web_sm</code></li><li><b>PhraseMatcher</b> (attr=LOWER) with all 96 skills</li><li><b>EntityRuler</b> added <i>before</i> NER → custom <code>SKILL</code> entity label</li></ul>
+      <div class="lib"><b>spaCy</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">A4</span>Embed job roles</h3>
+      <ul><li>Encode each role's skill string with <b>all-MiniLM-L6-v2</b></li><li>Quantized ONNX (23 MB), mean pooling</li><li>L2-normalized <b>384-dim</b> vectors → 12 × 384 matrix</li></ul>
+      <div class="lib"><b>fastembed</b><b>NumPy</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">A5</span>Build vector index</h3>
+      <ul><li><b>FAISS IndexFlatIP</b> (inner product)</li><li>On normalized vectors, inner product = <b>cosine similarity</b></li><li>Exact search over all 12 roles</li></ul>
+      <div class="lib"><b>faiss-cpu</b></div></div>
+  </div>
+  <div class="feed">⤓ <b>Feeds the runtime:</b> skill vocabulary + matchers → Step 4 &nbsp;·&nbsp; FAISS index → Step 6 &nbsp;·&nbsp; job dataset → Step 7 (skill gap)</div>
+</div>
+
+<!-- RUNTIME -->
+<div class="band runtime">
+  <h2>Stage B · Analysis pipeline <span>runs on every user request</span></h2>
+  <div class="row">
+    <div class="card"><h3><span class="num">1</span>User input (React UI)</h3>
+      <ul><li>Option 1: type / paste skills in a text box</li><li>Option 2: upload a <b>PDF resume</b></li><li>Sent to the backend with <code>fetch()</code></li></ul>
+      <div class="lib"><b>React</b><b>Vite</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">2</span>Flask REST API</h3>
+      <ul><li><code>POST /analyze</code> — JSON <code>{text}</code></li><li><code>POST /upload</code> — multipart PDF</li><li>Validation: empty text / non-PDF → <b>400</b> error</li><li>CORS enabled</li></ul>
+      <div class="lib"><b>Flask</b><b>flask-cors</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">3</span>Text extraction</h3>
+      <ul><li>PDF: read every page with <b>PdfReader</b></li><li>Join page text into one string</li><li>Unreadable / empty PDF → error message</li></ul>
+      <div class="lib"><b>pypdf</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">4</span>Skill extraction (NLP)</h3>
+      <ul><li>spaCy tokenization of the text</li><li><b>PhraseMatcher</b> → case-insensitive skill phrases</li><li><b>NER</b> → entities labelled <code>SKILL</code></li><li>Union of both, lowercased &amp; sorted</li></ul>
+      <div class="lib"><b>spaCy</b><b>NER</b></div></div>
+  </div>
+  <div class="turn">continues</div>
+  <div class="row">
+    <div class="card"><h3><span class="num">5</span>Semantic embedding</h3>
+      <ul><li>Join extracted skills → one string</li><li>Encode with MiniLM → <b>384-d</b> normalized vector</li><li>Same model as the job roles, same vector space</li></ul>
+      <div class="lib"><b>fastembed</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">6</span>Similarity search</h3>
+      <ul><li>Query the FAISS index</li><li>Return <b>top-3</b> most similar job roles</li></ul>
+      <div class="formula">cos(u,v) = u·v  (‖u‖=‖v‖=1)</div>
+      <div class="lib"><b>FAISS</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">7</span>Skill gap analysis</h3>
+      <ul><li>Matching = required ∩ user skills</li><li>Missing = required − user skills</li></ul>
+      <div class="formula">match % = |matching| / |required| × 100</div>
+      <div class="lib"><b>set operations</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">8</span>Rank &amp; respond</h3>
+      <ul><li>Sort roles by match % (highest first)</li><li>Return JSON: <code>extracted_skills</code>, <code>recommendations[]</code> with role, match %, matching &amp; missing skills</li></ul>
+      <div class="lib"><b>JSON</b></div></div>
+    <div class="arrow">➜</div>
+    <div class="card"><h3><span class="num">9</span>Results dashboard</h3>
+      <ul><li>Match % progress bar per role</li><li>Green chips = skills you have, coral chips = skills to learn</li><li><b>What-if simulator:</b> click a missing skill → re-runs <code>/analyze</code> and shows the % change</li></ul>
+      <div class="lib"><b>React</b></div></div>
+  </div>
+</div>
+
+<!-- EXAMPLE -->
+<div class="ex">
+  <h2>Worked example · real output from the live API</h2>
+  <div class="exrow">
+    <div class="exbox" style="flex:.9"><h4>① Input text</h4>
+      “I know Python, SQL, pandas, machine learning and data visualization”</div>
+    <div class="arrow">➜</div>
+    <div class="exbox" style="flex:1"><h4>④ Extracted skills</h4>
+      <span class="chip c-sk">data visualization</span><span class="chip c-sk">machine learning</span><span class="chip c-sk">pandas</span><span class="chip c-sk">python</span><span class="chip c-sk">sql</span></div>
+    <div class="arrow">➜</div>
+    <div class="exbox" style="flex:2.4"><h4>⑥–⑧ Top-3 roles + skill gap</h4>
+      <div class="role"><span>Data Scientist</span><span>26.67%</span></div><div class="bar"><i style="width:26.67%"></i></div>
+      <span class="chip c-have">python</span><span class="chip c-have">sql</span><span class="chip c-have">machine learning</span><span class="chip c-have">data visualization</span> <span class="chip c-miss">statistics</span><span class="chip c-miss">spark</span><span class="chip c-miss">tableau</span><span class="chip c-miss">r</span><span class="chip c-miss">+7 more</span>
+      <div class="role" style="margin-top:8px"><span>Data Analyst</span><span>20.00%</span></div><div class="bar"><i style="width:20%"></i></div>
+      <div class="role"><span>Data Engineer</span><span>13.33%</span></div><div class="bar"><i style="width:13.33%"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- DEPLOY -->
+<div class="band deploy">
+  <h2>Stage C · Deployment</h2>
+  <div class="row">
+    <div class="card"><h3>Frontend</h3><ul><li>React + Vite build hosted on <b>Vercel</b></li><li>careerlens-seven.vercel.app</li></ul></div>
+    <div class="arrow" style="color:#f08b72">⇄</div>
+    <div class="card"><h3>Backend</h3><ul><li>Flask as a <b>Vercel Python serverless</b> function</li><li>careerlens-api-iota.vercel.app</li></ul></div>
+    <div class="arrow" style="color:#f08b72">➜</div>
+    <div class="card"><h3>Optimised for free tier</h3><ul><li>Quantized ONNX model (23 MB vs 90 MB) via fastembed</li><li>No PyTorch / pandas → fits the 500 MB bundle limit</li></ul></div>
+  </div>
+</div>
+
+<div class="legend"><span><i style="background:#5cc49a"></i>Startup (offline) stage</span><span><i style="background:#8b93e8"></i>Per-request NLP pipeline</span><span><i style="background:#f08b72"></i>Deployment</span></div>
+<div class="foot">github.com/Prajithaa1Parani/Career-Path-Skill-Gap-Recommender</div>
+</body></html>
