@@ -36,11 +36,9 @@ function HistoryPanel({ onOpen, onClose, refreshKey }) {
     setBusyId(entry.id)
 
     try {
-      const url = await getResumeUrl(entry.resume_path)
-      if (tab) {
-        tab.opener = null
-        tab.location = url
-      }
+      const url = await getResumeUrl(entry)
+      if (tab) tab.location = url
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
     } catch {
       if (tab) tab.close()
       setError('Could not open that resume.')
@@ -106,7 +104,7 @@ function HistoryPanel({ onOpen, onClose, refreshKey }) {
 
               <div className="history-actions">
                 <button onClick={() => onOpen(entry)} disabled={busyId === entry.id}>Open</button>
-                {entry.resume_path && (
+                {entry.resume_pieces > 0 && (
                   <button onClick={() => viewResume(entry)} disabled={busyId === entry.id}>View PDF</button>
                 )}
                 <button className="danger" onClick={() => remove(entry)} disabled={busyId === entry.id}>

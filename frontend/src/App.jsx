@@ -3,7 +3,8 @@ import './App.css'
 import './account.css'
 import AdvisorChat from './AdvisorChat'
 import HistoryPanel from './HistoryPanel'
-import { supabase } from './supabase'
+import { onAuthStateChanged } from 'firebase/auth'
+import { auth } from './firebase'
 import { saveAnalysis, signInWithGoogle, signOut } from './history'
 
 // Backend address: uses VITE_API_URL when deployed, localhost otherwise
@@ -46,20 +47,16 @@ function App() {
   const runRef = useRef(0)                        // ignores saves that finish after a newer analysis
 
   useEffect(() => {
-    if (!supabase) return
+    if (!auth) return
 
-    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null))
-
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-      if (!session) {
+    return onAuthStateChanged(auth, (signedIn) => {
+      setUser(signedIn)
+      if (!signedIn) {
         setShowHistory(false)
         setSavedId(null)
         setSaveStatus('')
       }
     })
-
-    return () => data.subscription.unsubscribe()
   }, [])
 
   // Shows an analysis and clears the what-if simulator.
@@ -82,7 +79,7 @@ function App() {
     setSaveStatus('Saving to your history…')
 
     try {
-      const record = await saveAnalysis({ userId: user.id, ...details })
+      const record = await saveAnalysis({ userId: user.uid, ...details })
       if (run !== runRef.current) return
       setSavedId(record.id)
       setSaveStatus('Saved to your history')
@@ -207,8 +204,8 @@ function App() {
           <a href="#how">How it works</a>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub</a>
 
-          {supabase && !user && (
-            <button className="google-button" onClick={signInWithGoogle}>
+          {auth && !user && (
+            <button className="google-button" onClick={() => signInWithGoogle().catch(() => {})}>
               <span className="google-g">G</span>
               Sign in with Google
             </button>
@@ -220,10 +217,10 @@ function App() {
                 History
               </button>
               <span className="user-chip" title={user.email}>
-                {user.user_metadata?.avatar_url && (
-                  <img src={user.user_metadata.avatar_url} alt="" referrerPolicy="no-referrer" />
+                {user.photoURL && (
+                  <img src={user.photoURL} alt="" referrerPolicy="no-referrer" />
                 )}
-                {user.user_metadata?.full_name?.split(' ')[0] || user.email}
+                {user.displayName?.split(' ')[0] || user.email}
               </span>
               <button className="nav-button" onClick={signOut}>Sign out</button>
             </>
@@ -274,7 +271,7 @@ function App() {
         </div>
       </section>
 
-      {supabase && !user && (
+      {auth && !user && (
         <p className="save-hint">Sign in with Google to save your results, resumes and advisor chats.</p>
       )}
 
