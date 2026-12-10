@@ -11,12 +11,20 @@ import urllib.request
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
-# Fast model first, stronger backup second.
+# Tried in order: if one model is busy or slow, the next one is used.
+# Several fast "lite" models come first because a single model can be
+# overloaded on Google's side for long stretches.
 # Can be changed without code edits: GEMINI_MODELS=model-a,model-b
+DEFAULT_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-3.5-flash"
+
+# Seconds to wait for one model before moving on. Four models at this
+# limit still finish inside the 60 second Vercel function limit.
+MODEL_TIMEOUT = 12
+
 def get_models():
     return [
         m.strip()
-        for m in os.environ.get("GEMINI_MODELS", "gemini-3.1-flash-lite,gemini-3.5-flash").split(",")
+        for m in os.environ.get("GEMINI_MODELS", DEFAULT_MODELS).split(",")
         if m.strip()
     ]
 
@@ -153,7 +161,7 @@ def _call_gemini(model, body, api_key):
         headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=25) as response:
+    with urllib.request.urlopen(request, timeout=MODEL_TIMEOUT) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
