@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './advisor.css'
+import { loadChat, saveChatMessages } from './history'
 
 // Questions shown as one-click buttons before the user types anything
 const SUGGESTIONS = [
@@ -11,13 +12,36 @@ const SUGGESTIONS = [
 
 // AI CAREER ADVISOR
 // A chat box that sends the user's question together with their
-// CareerLens analysis to the backend, which asks Google Gemini
-function AdvisorChat({ apiUrl, analysis }) {
+// CareerLens analysis to the backend, which asks Google Gemini.
+// recordId: the saved analysis this chat belongs to (signed-in users only).
+function AdvisorChat({ apiUrl, analysis, recordId }) {
   const [messages, setMessages] = useState([]) // { role: 'user' | 'assistant', text }
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const logRef = useRef(null)
+  const messagesRef = useRef(messages)
+  const recordRef = useRef(null)   // id the chat is currently saved under
+  const openedWith = useRef(recordId)
+
+  useEffect(() => {
+    messagesRef.current = messages
+  }, [messages])
+
+  // Opened from history: load that analysis's earlier chat.
+  // New analysis: once it is saved, store any messages already sent.
+  useEffect(() => {
+    if (!recordId || recordRef.current === recordId) return
+    recordRef.current = recordId
+
+    if (recordId === openedWith.current) {
+      loadChat(recordId)
+        .then((saved) => setMessages(saved))
+        .catch(() => setError('Could not load the earlier chat for this analysis'))
+    } else if (messagesRef.current.length > 0) {
+      saveChatMessages(recordId, messagesRef.current).catch(() => {})
+    }
+  }, [recordId])
 
   // Keeps the newest message in view
   useEffect(() => {
@@ -31,6 +55,7 @@ function AdvisorChat({ apiUrl, analysis }) {
     if (!question || sending) return
 
     const history = messages
+    const savedAtStart = recordRef.current
     setMessages([...history, { role: 'user', text: question }])
     setInput('')
     setError('')
@@ -50,6 +75,14 @@ function AdvisorChat({ apiUrl, analysis }) {
       }
 
       setMessages((current) => [...current, { role: 'assistant', text: data.reply }])
+
+      // Signed in: keep this question and answer with the saved analysis
+      // (if the analysis was saved while waiting, the question is already stored)
+      if (recordRef.current) {
+        const reply = { role: 'assistant', text: data.reply }
+        const toSave = savedAtStart ? [{ role: 'user', text: question }, reply] : [reply]
+        saveChatMessages(recordRef.current, toSave).catch(() => {})
+      }
     } catch (err) {
       setError(err.message)
       // Gives the question back so the user can try again

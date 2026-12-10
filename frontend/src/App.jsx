@@ -1,6 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import './account.css'
 import AdvisorChat from './AdvisorChat'
+import HistoryPanel from './HistoryPanel'
+import { supabase } from './supabase'
+import { saveAnalysis, signInWithGoogle, signOut } from './history'
 
 // Backend address: uses VITE_API_URL when deployed, localhost otherwise
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000'
@@ -33,12 +37,66 @@ function App() {
   const [error, setError] = useState('')
   const [analysisId, setAnalysisId] = useState(0) // changes on every new analysis
 
-  // Shows a fresh analysis and clears the what-if simulator
-  function showAnalysis(data) {
+  // LOGIN AND SAVED HISTORY (only when Supabase is configured)
+  const [user, setUser] = useState(null)
+  const [showHistory, setShowHistory] = useState(false)
+  const [savedId, setSavedId] = useState(null)    // database id of the analysis on screen
+  const [saveStatus, setSaveStatus] = useState('')
+  const [historyKey, setHistoryKey] = useState(0) // reloads the history list
+  const runRef = useRef(0)                        // ignores saves that finish after a newer analysis
+
+  useEffect(() => {
+    if (!supabase) return
+
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null))
+
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+      if (!session) {
+        setShowHistory(false)
+        setSavedId(null)
+        setSaveStatus('')
+      }
+    })
+
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  // Shows an analysis and clears the what-if simulator.
+  // recordId is set when the analysis was opened from the saved history.
+  function showAnalysis(data, recordId = null) {
+    runRef.current += 1
     setResult(data)
     setBaseline(data)
     setLearned([])
+    setSavedId(recordId)
+    setSaveStatus('')
     setAnalysisId((id) => id + 1)
+  }
+
+  // Saves a new analysis for a signed-in user; the analysis is shown either way
+  async function persist(details) {
+    if (!user) return
+
+    const run = runRef.current
+    setSaveStatus('Saving to your history…')
+
+    try {
+      const record = await saveAnalysis({ userId: user.id, ...details })
+      if (run !== runRef.current) return
+      setSavedId(record.id)
+      setSaveStatus('Saved to your history')
+      setHistoryKey((key) => key + 1)
+    } catch {
+      if (run === runRef.current) setSaveStatus('Could not save to your history')
+    }
+  }
+
+  function openFromHistory(entry) {
+    showAnalysis(entry.result, entry.id)
+    setSkills(entry.input_text || '')
+    setShowHistory(false)
+    setSaveStatus('Opened from your history')
   }
 
   async function analyzeSkills() {
@@ -51,7 +109,9 @@ function App() {
     setError('')
 
     try {
-      showAnalysis(await requestAnalysis(skills))
+      const data = await requestAnalysis(skills)
+      showAnalysis(data)
+      persist({ source: 'text', inputText: skills, result: data })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -90,6 +150,7 @@ function App() {
       }
 
       showAnalysis(data)
+      persist({ source: 'pdf', file, result: data })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -145,8 +206,38 @@ function App() {
         <div className="nav-links">
           <a href="#how">How it works</a>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub</a>
+
+          {supabase && !user && (
+            <button className="google-button" onClick={signInWithGoogle}>
+              <span className="google-g">G</span>
+              Sign in with Google
+            </button>
+          )}
+
+          {user && (
+            <>
+              <button className="nav-button" onClick={() => setShowHistory((open) => !open)}>
+                History
+              </button>
+              <span className="user-chip" title={user.email}>
+                {user.user_metadata?.avatar_url && (
+                  <img src={user.user_metadata.avatar_url} alt="" referrerPolicy="no-referrer" />
+                )}
+                {user.user_metadata?.full_name?.split(' ')[0] || user.email}
+              </span>
+              <button className="nav-button" onClick={signOut}>Sign out</button>
+            </>
+          )}
         </div>
       </nav>
+
+      {user && showHistory && (
+        <HistoryPanel
+          refreshKey={historyKey}
+          onOpen={openFromHistory}
+          onClose={() => setShowHistory(false)}
+        />
+      )}
 
       <header className="hero">
         <span className="pill">NLP-powered career intelligence</span>
@@ -183,6 +274,10 @@ function App() {
         </div>
       </section>
 
+      {supabase && !user && (
+        <p className="save-hint">Sign in with Google to save your results, resumes and advisor chats.</p>
+      )}
+
       {error && <p className="error-message">{error}</p>}
 
       {result && (
@@ -190,7 +285,10 @@ function App() {
 
           <div className="section-heading">
             <h2>Your skills</h2>
-            <span>{result.extracted_skills.length} identified</span>
+            <span>
+              {result.extracted_skills.length} identified
+              {saveStatus && <span className="save-status"> · {saveStatus}</span>}
+            </span>
           </div>
 
           <div className="chips">
@@ -293,7 +391,7 @@ function App() {
           </div>
 
           {/* A new analysis starts a fresh chat (key changes) */}
-          <AdvisorChat key={analysisId} apiUrl={API_URL} analysis={baseline} />
+          <AdvisorChat key={analysisId} apiUrl={API_URL} analysis={baseline} recordId={savedId} />
 
         </section>
       )}
