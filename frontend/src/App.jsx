@@ -245,12 +245,6 @@ function App() {
           onChange={(e) => setSkills(e.target.value)}
         />
 
-        {verified ? (
-          <p className="human-verified">✓ Verified as human by Cloudflare Turnstile</p>
-        ) : (
-          <Turnstile apiUrl={API_URL} />
-        )}
-
         <div className="composer-actions">
           <label className={verified ? 'upload-button' : 'upload-button disabled'}>
             Upload resume (PDF)
@@ -263,9 +257,14 @@ function App() {
             />
           </label>
 
-          <button className="primary-button" onClick={analyzeSkills} disabled={loading || !verified}>
-            {loading ? 'Analyzing...' : 'Analyze my profile'}
-          </button>
+          <div className="submit-group">
+            {/* The only Turnstile box: the human check sits next to the button it unlocks */}
+            <Turnstile apiUrl={API_URL} />
+
+            <button className="primary-button" onClick={analyzeSkills} disabled={loading || !verified}>
+              {loading ? 'Analyzing...' : 'Analyze my profile'}
+            </button>
+          </div>
         </div>
       </section>
 

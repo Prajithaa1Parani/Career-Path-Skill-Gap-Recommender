@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { TURNSTILE_SITE_KEY, savePass } from './humanCheck'
+import { TURNSTILE_SITE_KEY, onPassChange, savePass } from './humanCheck'
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
@@ -28,14 +28,15 @@ function loadScript() {
 // which returns the 30 minute human pass.
 function Turnstile({ apiUrl }) {
   const boxRef = useRef(null)
-  const [status, setStatus] = useState('')
+  const widgetRef = useRef(null)
+  const [status, setStatus] = useState(null) // { text, error }
 
   useEffect(() => {
     let widgetId = null
     let cancelled = false
 
     async function verify(token) {
-      setStatus('Verifying…')
+      setStatus({ text: 'Verifying…', error: false })
       try {
         const response = await fetch(`${apiUrl}/verify-human`, {
           method: 'POST',
@@ -44,29 +45,35 @@ function Turnstile({ apiUrl }) {
         })
         const data = await response.json()
         if (!response.ok) throw new Error(data.error)
-        if (!cancelled) setStatus('')
+        if (!cancelled) setStatus(null)
         savePass(data)
       } catch (err) {
-        if (cancelled) return
-        setStatus(err.message || 'Human check failed. Please try again')
-        if (widgetId !== null) window.turnstile.reset(widgetId)
+        // No automatic reset here: it would loop if the server is unreachable
+        if (!cancelled) setStatus({ text: err.message || 'Human check failed', error: true })
       }
     }
+
+    // Pass expired or rejected: run the check again in the same box
+    const stopListening = onPassChange((valid) => {
+      if (!valid && widgetId !== null) window.turnstile.reset(widgetId)
+    })
 
     loadScript()
       .then(() => {
         if (cancelled || !boxRef.current) return
-        widgetId = window.turnstile.render(boxRef.current, {
+        widgetId = widgetRef.current = window.turnstile.render(boxRef.current, {
           sitekey: TURNSTILE_SITE_KEY,
           theme: 'dark',
+          size: 'normal',
           callback: verify,
-          'error-callback': () => setStatus('Human check could not run. Please refresh the page')
+          'error-callback': () => setStatus({ text: 'Human check could not run', error: true })
         })
       })
-      .catch(() => setStatus('Human check could not load. Please refresh the page'))
+      .catch(() => setStatus({ text: 'Human check could not load. Please refresh the page', error: true }))
 
     return () => {
       cancelled = true
+      stopListening()
       if (widgetId !== null && window.turnstile) window.turnstile.remove(widgetId)
     }
   }, [apiUrl])
@@ -74,7 +81,23 @@ function Turnstile({ apiUrl }) {
   return (
     <div className="turnstile">
       <div ref={boxRef} />
-      {status && <p className="turnstile-status">{status}</p>}
+      {status && (
+        <p className={status.error ? 'turnstile-status error' : 'turnstile-status'}>
+          {status.text}
+          {status.error && (
+            <button
+              className="turnstile-retry"
+              onClick={() => {
+                setStatus(null)
+                if (window.turnstile && widgetRef.current !== null) window.turnstile.reset(widgetRef.current)
+                else window.location.reload()
+              }}
+            >
+              Try again
+            </button>
+          )}
+        </p>
+      )}
     </div>
   )
 }
