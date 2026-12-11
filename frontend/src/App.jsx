@@ -6,6 +6,8 @@ import HistoryPanel from './HistoryPanel'
 import { onAuthStateChanged } from 'firebase/auth'
 import { auth } from './firebase'
 import { saveAnalysis, signInWithGoogle, signOut } from './history'
+import Turnstile from './Turnstile'
+import { apiRequest, hasPass, onPassChange } from './humanCheck'
 
 // Backend address: uses VITE_API_URL when deployed, localhost otherwise
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000'
@@ -13,20 +15,12 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000'
 const GITHUB_URL = 'https://github.com/Prajithaa1Parani/Career-Path-Skill-Gap-Recommender'
 
 // Sends skill text to the backend and returns the analysis
-async function requestAnalysis(text) {
-  const response = await fetch(`${API_URL}/analyze`, {
+function requestAnalysis(text) {
+  return apiRequest(`${API_URL}/analyze`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text })
-  })
-
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Analysis failed')
-  }
-
-  return data
+  }, 'Analysis failed')
 }
 
 function App() {
@@ -38,7 +32,11 @@ function App() {
   const [error, setError] = useState('')
   const [analysisId, setAnalysisId] = useState(0) // changes on every new analysis
 
-  // LOGIN AND SAVED HISTORY (only when Supabase is configured)
+  // HUMAN CHECK: Cloudflare Turnstile must be passed before using the API
+  const [verified, setVerified] = useState(hasPass)
+  useEffect(() => onPassChange(setVerified), [])
+
+  // LOGIN AND SAVED HISTORY (only when Firebase is configured)
   const [user, setUser] = useState(null)
   const [showHistory, setShowHistory] = useState(false)
   const [savedId, setSavedId] = useState(null)    // database id of the analysis on screen
@@ -135,16 +133,10 @@ function App() {
     formData.append('resume', file)
 
     try {
-      const response = await fetch(`${API_URL}/upload`, {
+      const data = await apiRequest(`${API_URL}/upload`, {
         method: 'POST',
         body: formData
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Resume analysis failed')
-      }
+      }, 'Resume analysis failed')
 
       showAnalysis(data)
       persist({ source: 'pdf', file, result: data })
@@ -253,19 +245,25 @@ function App() {
           onChange={(e) => setSkills(e.target.value)}
         />
 
+        {verified ? (
+          <p className="human-verified">✓ Verified as human by Cloudflare Turnstile</p>
+        ) : (
+          <Turnstile apiUrl={API_URL} />
+        )}
+
         <div className="composer-actions">
-          <label className="upload-button">
+          <label className={verified ? 'upload-button' : 'upload-button disabled'}>
             Upload resume (PDF)
             <input
               type="file"
               accept=".pdf"
               onChange={uploadResume}
-              disabled={loading}
+              disabled={loading || !verified}
               hidden
             />
           </label>
 
-          <button className="primary-button" onClick={analyzeSkills} disabled={loading}>
+          <button className="primary-button" onClick={analyzeSkills} disabled={loading || !verified}>
             {loading ? 'Analyzing...' : 'Analyze my profile'}
           </button>
         </div>

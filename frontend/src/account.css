@@ -213,3 +213,31 @@
     align-items: flex-start;
   }
 }
+
+/* CLOUDFLARE TURNSTILE (human check) */
+
+.turnstile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 65px;
+  margin: 12px 0 4px;
+}
+
+.turnstile-status {
+  margin: 0;
+  color: #f87171;
+  font-size: 13px;
+}
+
+.human-verified {
+  margin: 12px 0 4px;
+  color: var(--green);
+  font-size: 13px;
+}
+
+.upload-button.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

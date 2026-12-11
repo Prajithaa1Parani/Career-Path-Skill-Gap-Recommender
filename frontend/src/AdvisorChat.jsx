@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import './advisor.css'
 import { loadChat, saveChatMessages } from './history'
+import { apiRequest } from './humanCheck'
 
 // Questions shown as one-click buttons before the user types anything
 const SUGGESTIONS = [
@@ -62,17 +63,11 @@ function AdvisorChat({ apiUrl, analysis, recordId }) {
     setSending(true)
 
     try {
-      const response = await fetch(`${apiUrl}/chat`, {
+      const data = await apiRequest(`${apiUrl}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: question, history, analysis })
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'The advisor could not answer')
-      }
+      }, 'The advisor could not answer')
 
       setMessages((current) => [...current, { role: 'assistant', text: data.reply }])
 

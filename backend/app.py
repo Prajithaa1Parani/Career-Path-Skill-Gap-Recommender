@@ -9,6 +9,7 @@ from flask_limiter.util import get_remote_address
 from werkzeug.exceptions import HTTPException
 from nlp_engine import analyze_profile
 from advisor import AdvisorError, MAX_MESSAGE_LENGTH, ask_advisor
+import turnstile
 
 
 # Secrets (like GEMINI_API_KEY) are read from environment variables.
@@ -123,9 +124,32 @@ def home():
     })
 
 
+# SECURITY 7: Cloudflare Turnstile human check
+# The browser sends the Turnstile token here once; Cloudflare confirms
+# it and the user gets a 30 minute "human pass" (see turnstile.py)
+@app.route("/verify-human", methods=["POST"])
+@limiter.limit("10 per minute")
+def verify_human():
+    if not turnstile.enabled():
+        return jsonify({"pass": "", "expires": 0, "enabled": False})
+
+    data = request.get_json(silent=True) or {}
+    token = data.get("token", "") if isinstance(data, dict) else ""
+
+    if not isinstance(token, str) or not token or len(token) > 2048:
+        return jsonify({"error": "Human check is missing. Please try again"}), 400
+
+    if not turnstile.verify_token(token):
+        return jsonify({"error": "Human check failed. Please try again"}), 403
+
+    human_pass, expires = turnstile.issue_pass()
+    return jsonify({"pass": human_pass, "expires": expires, "enabled": True})
+
+
 # Career analysis API
 @app.route("/analyze", methods=["POST"])
 @limiter.limit("30 per minute")
+@turnstile.require_human
 def analyze():
     data = request.get_json(silent=True) or {}
     text = data.get("text", "") if isinstance(data, dict) else ""
@@ -144,6 +168,7 @@ def analyze():
 # Resume upload API
 @app.route("/upload", methods=["POST"])
 @limiter.limit("10 per minute")
+@turnstile.require_human
 def upload_resume():
 
     file = request.files.get("resume")
@@ -188,6 +213,7 @@ def upload_resume():
 # Answers the user's career questions using their own analysis
 @app.route("/chat", methods=["POST"])
 @limiter.limit("10 per minute")
+@turnstile.require_human
 def chat():
     data = request.get_json(silent=True) or {}
     if not isinstance(data, dict):
